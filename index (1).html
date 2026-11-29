@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Solar Splash</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14151a"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+:root{--bg:#e6e9ee;--pn:#f8f9fb;--tx:#1d2027;--mu:#7b8190;--ln:#0002;--ac:#ff9f1c;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14151a;--pn:#22242b;--tx:#e8eaf0;--mu:#8e94a3;--ln:#fff2}}
+:root[data-theme=dark]{--bg:#14151a;--pn:#22242b;--tx:#e8eaf0;--mu:#8e94a3;--ln:#fff2}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--tx);font:13px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{height:100%;display:grid;grid-template:44px 1fr/48px 1fr 268px}
+#app.nos{grid-template-columns:48px 1fr}#app.nos #side{display:none}
+#top{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--pn);border-bottom:1px solid var(--ln);overflow-x:auto;touch-action:pan-x pan-y}
+#top>b{white-space:nowrap;margin-right:4px}#st{color:var(--mu);font-size:11px;white-space:nowrap;margin-left:6px}.sp{flex:1}
+#tools{background:var(--pn);border-right:1px solid var(--ln);display:flex;flex-direction:column;gap:6px;padding:6px;overflow-y:auto}
+#stage{position:relative;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:8px;bottom:8px;padding:2px 8px;border-radius:10px;background:var(--pn);color:var(--mu);font-size:11px;pointer-events:none}
+#side{background:var(--pn);border-left:1px solid var(--ln);overflow-y:auto;padding:4px 10px 24px;touch-action:pan-x pan-y}
+button,select,input{font:inherit;color:inherit;-webkit-user-select:auto;user-select:auto}
+select,#q,#hx{background:transparent;border:1px solid var(--ln);border-radius:8px;height:30px;padding:0 6px}
+.b{min-width:34px;height:34px;border:1px solid var(--ln);border-radius:9px;background:transparent;cursor:pointer;font-size:16px;padding:0 6px;touch-action:manipulation}
+.b.s{min-width:28px;height:28px;font-size:13px;padding:0 4px}.b.off{opacity:.4}
+.b.on{background:var(--ac);color:#1d1400;border-color:transparent}.b:active{transform:scale(.96)}
+h4{margin:14px 0 6px;font-size:12px;font-weight:600;color:var(--mu);width:100%}
+.sl{display:grid;grid-template-columns:112px 1fr 34px;align-items:center;gap:6px;margin:3px 0;font-size:12px}
+.sl input{width:100%;accent-color:var(--ac);margin:0}.sl b{font-weight:400;color:var(--mu);text-align:right}
+.sw{display:inline-block;width:22px;height:22px;border-radius:6px;border:1px solid var(--ln);margin:2px;cursor:pointer}
+#sv{width:100%;height:120px;border-radius:8px;touch-action:none;display:block}
+#hue{width:100%;height:16px;margin:8px 0;-webkit-appearance:none;appearance:none;border-radius:8px;background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+#hue::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid #222}
+.bl{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+.bl .b:not(.s){height:30px;font-size:12px}
+.row{display:flex;align-items:center;gap:6px;padding:4px;margin:2px 0;border-radius:9px;border:1px solid transparent}
+.row.on{border-color:var(--ac)}.nm{flex:1;min-width:0;overflow:hidden;white-space:nowrap;-webkit-user-select:text;user-select:text;outline:0}
+#ov{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:9;padding:16px;text-align:center;color:#fff;-webkit-user-select:auto;user-select:auto}
+#ov[hidden]{display:none}#ov img{max-width:100%;max-height:68vh;background:#fff}
+@media(max-width:760px){#app{grid-template-columns:48px 1fr}#side{position:absolute;top:calc(44px + env(safe-area-inset-top,0px));right:0;bottom:0;width:min(86vw,300px);transform:translateX(100%);transition:transform .2s;box-shadow:-8px 0 24px #0004;z-index:5}#side.open{transform:none}}
+</style></head><body>
+<div id="app">
+<header id="top"><b>☀ Solar Splash</b><span id="st"></span><i class="sp"></i>
+<button class="b" id="un" title="Отменить (Ctrl+Z)">↶</button><button class="b" id="re" title="Повторить">↷</button>
+<button class="b" id="ft" title="Вписать в экран">⤢</button><button class="b" id="mi" title="Зеркальная симметрия">⇋</button>
+<button class="b on" id="fg" title="Рисовать пальцем. Выключено: палец двигает холст">☝︎</button>
+<button class="b on" id="pa" title="Белая бумага или прозрачный фон">▦</button>
+<button class="b" id="ex" title="Экспорт">⤓</button><button class="b" id="in" title="Установить приложение" hidden>⬇ Установить</button><button class="b" id="sd" title="Панель">☰</button></header>
+<nav id="tools"><button class="b on" data-t="brush" title="Кисть (B)">✎</button><button class="b" data-t="erase" title="Ластик (E)">⌫</button><button class="b" data-t="pick" title="Пипетка (I)">⌖</button><button class="b" data-t="fill" title="Заливка (G)">▧</button><button class="b" data-t="rect" title="Прямоугольное выделение">⬚</button><button class="b" data-t="ell" title="Эллиптическое выделение">◌</button><button class="b" data-t="lasso" title="Лассо">∿</button><button class="b" data-t="wand" title="Волшебная палочка">✦</button><button class="b" data-t="move" title="Перемещение и трансформация">✥</button><button class="b" data-t="line" title="Линия">／</button><button class="b" data-t="shr" title="Прямоугольник">▭</button><button class="b" data-t="she" title="Эллипс">◯</button><button class="b" data-t="grad" title="Градиент: цвет → прозрачность">◐</button></nav>
+<main id="stage"><canvas id="cv"></canvas><div id="hud"></div></main>
+<aside id="side">
+<h4>Цвет</h4><canvas id="sv" width="240" height="120"></canvas><input type="range" id="hue" min="0" max="360">
+<div class="bl" style="gap:6px"><span class="sw" id="cs" style="width:32px;height:32px"></span><input id="hx" maxlength="7" style="width:84px"><div id="rc"></div></div>
+<h4>Гармонии и палитра</h4>
+<div class="bl" style="gap:6px"><select id="hm"><option>Комплементарные</option><option>Аналоговые</option><option>Триадные</option><option>Раздельно-компл.</option><option>Тетрадные</option><option>Монохромные</option></select><button class="b" id="hrn" title="Случайная палитра">🎲</button></div><div id="hr" class="bl"></div>
+<div class="bl" style="gap:6px;margin-top:6px"><span style="color:var(--mu)">Моя палитра</span><button class="b s" id="pad" title="Добавить текущий цвет">+</button><button class="b s" id="pdl" title="Убрать текущий цвет из палитры">−</button></div><div id="pl" class="bl"></div>
+<h4>Кисти</h4><input id="q" placeholder="Поиск кисти" style="width:100%"><div id="bl" class="bl"></div>
+<canvas id="pv" width="240" height="56" style="width:100%;height:56px;border-radius:8px;border:1px solid var(--ln);margin:8px 0 4px"></canvas><div id="pp"></div>
+<h4>Слои</h4><div id="ll"></div>
+<div class="bl" style="margin:4px 0"><button class="b s" id="la" title="Новый слой">+</button><button class="b s" id="ld" title="Дублировать">⧉</button><button class="b s" id="lu" title="Выше">↑</button><button class="b s" id="ln" title="Ниже">↓</button><button class="b s" id="lm" title="Объединить с нижним">⇩</button><button class="b s" id="lc" title="Очистить слой">⌧</button><button class="b s" id="lx" title="Удалить слой">✕</button></div>
+<div class="sl"><span>Прозрачность</span><input type="range" id="lo" min="0" max="1" step=".01"><b id="lov"></b></div>
+<select id="lb" style="width:100%;margin-top:4px"></select>
+<h4>Выделение</h4>
+<div class="bl" style="gap:6px"><select id="sm"><option value="0">Заменить</option><option value="1">Добавить</option><option value="2">Вычесть</option></select><button class="b" id="sa">Всё</button><button class="b" id="sn">Снять</button><button class="b" id="si">Инверсия</button></div>
+<div class="sl"><span>Растушёвка</span><input type="range" id="fe" min="0" max="40" value="0"><b id="fev">0 px</b></div>
+<h4>Трансформация</h4>
+<div class="sl"><span>Масштаб</span><input type="range" id="ts" min="10" max="400" value="100"><b id="tsv">100%</b></div>
+<div class="sl"><span>Поворот</span><input type="range" id="tr" min="-180" max="180" value="0"><b id="trv">0°</b></div>
+<div class="bl" style="gap:6px;margin-top:4px"><button class="b" id="tfh">↔ Отразить</button><button class="b" id="tfv">↕ Отразить</button><button class="b on" id="tok">Применить</button><button class="b" id="tno">Отмена</button></div>
+<h4>Фигуры и градиент</h4>
+<div class="sl"><span>Толщина линии</span><input type="range" id="shw" min="1" max="80" value="6"><b id="shwv">6</b></div>
+<select id="shm" style="width:100%"><option value="0">Контур</option><option value="1">Заливка</option></select>
+<h4>Эффекты (слой или выделение)</h4>
+<div class="bl" style="gap:6px"><select id="fx"><option value="blur">Гауссово размытие</option><option value="glow">Свечение</option><option value="bri">Яркость ±</option><option value="con">Контраст ±</option><option value="sat">Насыщенность ±</option><option value="hue">Оттенок ±</option><option value="gray">Чёрно-белое</option><option value="sep">Сепия</option><option value="noise">Шум</option><option value="vig">Виньетка</option></select><button class="b on" id="fxa">Применить</button></div>
+<div class="sl"><span>Степень</span><input type="range" id="fa" min="-100" max="100" value="40"><b id="fav">40</b></div>
+<h4>Проект</h4>
+<div class="bl" style="gap:6px"><button class="b" id="ps">Сохранить .splash</button><button class="b" id="po">Открыть</button><button class="b" id="ii">Импорт картинки</button></div>
+<input type="file" id="pf" accept=".splash,.json,application/json" hidden><input type="file" id="if" accept="image/*" hidden>
+<div class="sl"><span>Допуск заливки</span><input type="range" id="tol" min="0" max="120" value="32"><b></b></div>
+<div class="bl" style="gap:6px;margin-top:6px"><select id="sz"><option value="1600x1200">1600×1200</option><option value="1920x1080">1920×1080</option><option value="1240x1754">A4 · 1240×1754</option><option value="2048x2048">2048×2048</option></select><button class="b" id="nw" style="font-size:12px">Новый холст</button></div>
+<div class="bl" style="gap:6px;margin-top:6px"><select id="fm"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WEBP</option></select><select id="th"><option value="auto">Тема: как в системе</option><option value="dark">Тёмная</option><option value="light">Светлая</option></select><input type="color" id="ac" value="#ff9f1c" title="Акцентный цвет" style="width:34px;height:30px;padding:0"></div>
+</aside></div>
+<div id="ov" hidden></div>
+<script>
+const $=s=>document.querySelector(s),E=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e},cl=(a,l,h)=>Math.max(l,Math.min(h,a)),mkC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c},shade=(c,v)=>'rgb('+c.map(x=>Math.round(v>0?x+(255-x)*v:x*(1+v))).join()+')';
+let W=1600,H=1200,layers=[],act=0,idc=0,dirty=1,dpr=1,stroke=null,undoS=[],redoS=[],MU=12,hov=null,pvq=1,space=0,pan=null,gest=null,saveT,chk;
+const touches=new Map(),cv=$('#cv'),cx=cv.getContext('2d',{desynchronized:true}),sb=mkC(1,1),sx=sb.getContext('2d'),V={x:0,y:0,s:1,r:0},S={tool:'brush',finger:1,mirror:0,paper:1,tol:32,h:215,s:.55,v:.28,rec:[]};
+const BL=[['Обычный','source-over'],['Умножение','multiply'],['Экран','screen'],['Перекрытие','overlay'],['Мягкий свет','soft-light'],['Жёсткий свет','hard-light'],['Сложение','lighter'],['Осветление основы','color-dodge'],['Затемнение основы','color-burn'],['Темнее','darken'],['Светлее','lighten'],['Разница','difference'],['Исключение','exclusion'],['Тон','hue'],['Насыщенность','saturation'],['Цвет','color'],['Яркость','luminosity']];
+const D=(n,c,k,o)=>({n,c,k,z:10,o:1,f:1,sp:.1,h:1,sc:0,sm:0,ps:0,po:0,tl:0,gr:0,sh:'r',an:0,mode:'source-over',str:.8,br:9,dry:0,...o});
+const BR=[
+D('HB','Карандаши','tip',{z:5,f:.6,h:.8,gr:.55,ps:.5,po:.4,tl:.8,sm:.1}),
+D('2B','Карандаши','tip',{z:7,f:.65,h:.7,gr:.5,ps:.6,po:.5,tl:1,sm:.1}),
+D('6B мягкий','Карандаши','tip',{z:14,f:.45,h:.3,gr:.7,ps:.7,po:.6,tl:1.4,sm:.15}),
+D('Графит зернистый','Карандаши','tip',{z:10,f:.4,h:.6,gr:.95,sc:.1,ps:.4,po:.5,tl:1,sm:.1}),
+D('Линер','Чернила','tip',{z:3,sp:.06,ps:.8,sm:.5}),
+D('Перьевая','Чернила','tip',{z:9,sp:.05,ps:1,sm:.6}),
+D('Техническая','Чернила','tip',{z:2,sp:.05,sm:.2}),
+D('Каллиграфия','Чернила','tip',{z:16,sh:'f',an:40,sp:.04,ps:.3,sm:.3}),
+D('Спиртовой','Маркеры','tip',{z:24,o:.6,sh:'s',h:.92,sp:.08,mode:'multiply',sm:.3}),
+D('Мягкий маркер','Маркеры','tip',{z:28,o:.5,h:.5,sp:.08,mode:'multiply',sm:.3}),
+D('Хайлайтер','Маркеры','tip',{z:30,o:.45,sh:'f',an:-20,h:.95,sp:.06,mode:'multiply',sm:.25}),
+D('Акварель мягкая','Акварель','tip',{z:48,o:.35,f:.3,h:.1,gr:.15,sp:.09,sc:.15,ps:.3,po:.5,mode:'multiply',sm:.3}),
+D('Акварель зернистая','Акварель','tip',{z:42,o:.45,f:.4,h:.3,gr:.7,sp:.1,sc:.25,po:.4,mode:'multiply',sm:.3}),
+D('Акварель размытая','Акварель','tip',{z:80,o:.25,f:.2,h:0,sp:.1,sc:.3,mode:'multiply',sm:.4}),
+D('Масло классика','Масло','bri',{z:30,br:9,sp:.08,ps:.5,sm:.3}),
+D('Масло густая','Масло','bri',{z:44,br:16,sp:.07,ps:.4,sm:.35}),
+D('Сухая кисть','Масло','bri',{z:36,br:14,dry:.7,sp:.08,sm:.3}),
+D('Смешивание','Масло','smu',{z:34,f:.9,str:.78,sp:.08,sm:.2}),
+D('Гуашь матовая','Гуашь','tip',{z:30,h:.85,sp:.06,gr:.08,sm:.25,ps:.4}),
+D('Гуашь сухая','Гуашь','tip',{z:30,f:.8,h:.7,gr:.8,sp:.07,sc:.15,sm:.2}),
+D('Аэрограф мягкий','Аэрограф','tip',{z:70,f:.1,h:0,sp:.05,po:.6,sm:.2}),
+D('Аэрограф жёсткий','Аэрограф','tip',{z:44,f:.18,h:.6,sp:.05,po:.6,sm:.2}),
+D('Трава','Специальные','grass',{z:46,f:.9,sp:.35,sc:.5,sm:.2}),
+D('Листва','Специальные','leaf',{z:40,sp:.45,sc:.8,sm:.2}),
+D('Звёзды','Специальные','star',{z:30,sp:.8,sc:1,sm:.1}),
+D('Облака','Специальные','cloud',{z:100,o:.8,f:.35,sp:.25,sc:.5,sm:.3}),
+D('Мех','Специальные','fur',{z:30,sp:.2,sc:.3,sm:.3}),
+D('Брызги','Специальные','spl',{z:40,sp:.6,sc:1}),
+D('Пиксель','Пиксельные','pix',{z:4,sp:.5})];
+let cur=BR[0],SEL=null,FL=null;const tb=mkC(1,1),ub=mkC(1,1),ovc=mkC(1,1);S.sm=0;S.fe=0;
+const AP={tip:'z o f sp h gr an sc sm ps po tl',bri:'z o f sp sm ps tl br dry',smu:'z f sp sm str',grass:'z o f sp sc sm ps',leaf:'z o f sp sc sm ps',star:'z o f sp sc sm ps',cloud:'z o f sp sc sm ps',fur:'z o f sp sc sm ps',spl:'z o f sp sc sm ps',pix:'z o sp sm'};
+const PS=[['z','Размер',1,200,1],['o','Непрозрачность',.05,1,.01],['f','Поток',.02,1,.01],['sp','Интервал',.02,1.5,.01],['h','Жёсткость',0,1,.01],['gr','Зернистость',0,1,.01],['an','Угол',-90,90,1],['sc','Разброс',0,2,.01],['sm','Сглаживание',0,1,.01],['ps','Давление → размер',0,1,.01],['po','Давление → поток',0,1,.01],['tl','Наклон → размер',0,2,.01],['br','Щетина',3,24,1],['dry','Сухость',0,1,.01],['str','Смешивание',.3,.98,.01]];
+
+/* ---- цвет ---- */
+function hsv(h,s,v){const f=n=>{const k=(n+h/60)%6;return(v-v*s*Math.max(0,Math.min(k,4-k,1)))*255|0};return[f(5),f(3),f(1)]}
+const rgb=()=>hsv(S.h,S.s,S.v),hex=()=>'#'+rgb().map(x=>x.toString(16).padStart(2,'0')).join('');
+function toHsv(r,g,b){r/=255;g/=255;b/=255;const m=Math.max(r,g,b),d=m-Math.min(r,g,b);let h=0;if(d){h=m==r?((g-b)/d+6)%6:m==g?(b-r)/d+2:(r-g)/d+4;h*=60}S.h=h;S.s=m?d/m:0;S.v=m}
+const setHex=h=>{const n=parseInt(h.slice(1),16);toHsv(n>>16,n>>8&255,n&255);cu()};
+function dsv(){const c=$('#sv'),x=c.getContext('2d'),w=c.width,h=c.height;x.fillStyle='hsl('+S.h+',100%,50%)';x.fillRect(0,0,w,h);let g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'#fff');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,w,h);g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0000');g.addColorStop(1,'#000');x.fillStyle=g;x.fillRect(0,0,w,h);x.beginPath();x.arc(S.s*w,(1-S.v)*h,6,0,7);x.strokeStyle='#fff';x.lineWidth=2;x.stroke();x.strokeStyle='#000';x.lineWidth=1;x.stroke()}
+function cu(){dsv();$('#hue').value=S.h;$('#hx').value=hex();$('#cs').style.background=hex();pvq=1;if(!hold)hrm()}
+function rcs(){const b=$('#rc');b.innerHTML='';S.rec.forEach(h=>{const s=E('span','sw');s.style.background=h;s.onclick=()=>setHex(h);b.append(s)})}
+const svc=$('#sv'),svp=e=>{const r=svc.getBoundingClientRect();S.s=cl((e.clientX-r.left)/r.width,0,1);S.v=1-cl((e.clientY-r.top)/r.height,0,1);cu()};
+svc.onpointerdown=e=>{svc.setPointerCapture(e.pointerId);svp(e);svc.onpointermove=svp};svc.onpointerup=()=>svc.onpointermove=null;
+$('#hue').oninput=e=>{S.h=+e.target.value;cu()};
+$('#hx').onchange=e=>{const v=e.target.value.trim();if(/^#?[0-9a-f]{6}$/i.test(v))setHex(v[0]=='#'?v:'#'+v);else cu()};
+
+/* ---- слои и история ---- */
+const mk=n=>{const c=mkC(W,H);return{id:++idc,name:n,c,x:c.getContext('2d'),vis:1,op:1,bl:'source-over',lock:0}};
+function flat(bg){const c=mkC(W,H),x=c.getContext('2d');if(bg){x.fillStyle='#fff';x.fillRect(0,0,W,H)}for(const L of layers)if(L.vis){x.globalAlpha=L.op;x.globalCompositeOperation=L.bl;x.drawImage(L.c,0,0)}return c}
+function snap(L){const c=mkC(W,H);c.getContext('2d').drawImage(L.c,0,0);undoS.push({id:L.id,c});if(undoS.length>MU)undoS.shift();redoS.length=0}
+function swp(a,b){const h=a.pop();if(!h)return;const L=layers.find(l=>l.id==h.id);if(!L)return;const c=mkC(W,H);c.getContext('2d').drawImage(L.c,0,0);b.push({id:L.id,c});L.x.globalCompositeOperation='copy';L.x.globalAlpha=1;L.x.drawImage(h.c,0,0);L.x.globalCompositeOperation='source-over';dirty=1;rl();save()}
+const undo=()=>{cFL();if(!stroke)swp(undoS,redoS)},redo=()=>{cFL();if(!stroke)swp(redoS,undoS)};
+function rl(){const bx=$('#ll');bx.innerHTML='';for(let i=layers.length-1;i>=0;i--){const L=layers[i],r=E('div','row'+(i==act?' on':'')),t=mkC(40,30),tx=t.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,40,30);tx.drawImage(L.c,0,0,40,30);t.style.cssText='border-radius:4px;border:1px solid var(--ln)';
+const nm=E('span','nm');nm.textContent=L.name;nm.contentEditable=true;nm.onblur=()=>{L.name=nm.textContent;save()};nm.onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();nm.blur()}};
+const v=E('button','b s'+(L.vis?'':' off'),L.vis?'◉':'○');v.title='Видимость';v.onclick=e=>{e.stopPropagation();L.vis=!L.vis;rl();dirty=1;save()};
+const k=E('button','b s'+(L.lock?' on':''),'α');k.title='Блокировка прозрачности';k.onclick=e=>{e.stopPropagation();L.lock=L.lock?0:1;rl();save()};
+r.append(t,nm,v,k);r.onclick=()=>{if(act!=i){cFL();act=i;rl()}};bx.append(r)}
+const L=layers[act];if(L){$('#lo').value=L.op;$('#lov').textContent=Math.round(L.op*100)+'%';$('#lb').value=L.bl}}
+const A=(id,f)=>$(id).onclick=()=>{cFL();f();rl();dirty=1;save()};
+A('#la',()=>{layers.splice(act+1,0,mk('Слой '+(idc+1)));act++});
+A('#ld',()=>{const o=layers[act],l=mk(o.name+' копия');l.x.drawImage(o.c,0,0);Object.assign(l,{op:o.op,bl:o.bl,lock:o.lock});layers.splice(act+1,0,l);act++});
+A('#lu',()=>{if(act<layers.length-1){[layers[act],layers[act+1]]=[layers[act+1],layers[act]];act++}});
+A('#ln',()=>{if(act>0){[layers[act],layers[act-1]]=[layers[act-1],layers[act]];act--}});
+A('#lm',()=>{if(act>0){const o=layers[act],c=layers[act-1].x;c.save();c.globalAlpha=o.op;c.globalCompositeOperation=o.bl;c.drawImage(o.c,0,0);c.restore();layers.splice(act,1);act--}});
+A('#lc',()=>{const L=layers[act];snap(L);if(SEL){L.x.globalCompositeOperation='destination-out';L.x.drawImage(SEL,0,0);L.x.globalCompositeOperation='source-over'}else L.x.clearRect(0,0,W,H)});
+A('#lx',()=>{if(layers.length>1){layers.splice(act,1);act=Math.min(act,layers.length-1)}});
+BL.forEach(([n,v])=>{const o=E('option','',n);o.value=v;$('#lb').append(o)});
+$('#lb').onchange=e=>{layers[act].bl=e.target.value;dirty=1;save()};
+$('#lo').oninput=e=>{layers[act].op=+e.target.value;$('#lov').textContent=Math.round(e.target.value*100)+'%';dirty=1;save()};
+
+/* ---- движок кистей ---- */
+function mkTip(b,c){const n=128,t=mkC(n,n),x=t.getContext('2d'),im=x.createImageData(n,n),q=im.data,as=b.sh=='f'?.3:1;
+for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=(i+.5-n/2)/(n/2),v=(j+.5-n/2)/(n/2)/as,r=b.sh=='s'?Math.max(Math.abs(u),Math.abs(v)):Math.hypot(u,v);let a=1;if(r>=1)a=0;else if(r>b.h){a=(1-r)/(1-b.h);a=a*a*(3-2*a)}if(b.gr)a*=1-b.gr*Math.random();const o=(j*n+i)*4;q[o]=c[0];q[o+1]=c[1];q[o+2]=c[2];q[o+3]=a*255}
+x.putImageData(im,0,0);return t}
+function mkSt(b,c,L){const g=rgb(),st={b,cx:c,L,rgb:g,col:'rgb('+g+')',len:0,acc:0};
+if(b.k=='tip'&&!(b.h>.97&&!b.gr&&b.sh=='r'))st.tip=mkTip(b,g);
+if(b.k=='bri'){const n=b.br|0;st.br=[];for(let i=0;i<n;i++)st.br.push({o:i/(n-1)*2-1+(Math.random()-.5)*.1,c:shade(g,(Math.random()-.5)*.3),l:40+Math.random()*b.dry*700})}return st}
+const szf=(st,p,tm)=>Math.max(.5,st.b.z*(1-st.b.ps+st.b.ps*p)*(1+st.b.tl*tm)*(st.zs||1));
+function dab(st,x,y,z,p,da,len){const b=st.b,c=st.cx,a=b.f*(1-b.po+b.po*p),k=b.k,R=st.col;c.globalAlpha=a;c.fillStyle=c.strokeStyle=R;c.lineCap='round';
+if(k=='tip'){if(!st.tip){c.beginPath();c.arc(x,y,z/2,0,7);c.fill()}else{c.save();c.translate(x,y);c.rotate(b.gr&&b.sh=='r'?Math.random()*6.3:b.an*.01745);c.drawImage(st.tip,-z/2,-z/2,z,z);c.restore()}}
+else if(k=='bri'){const n=st.br.length,s=Math.max(.8,z/n*1.1),px=-Math.sin(da),py=Math.cos(da);for(const q of st.br){c.globalAlpha=b.dry&&len>q.l?a*.12:a;c.fillStyle=q.c;c.beginPath();c.arc(x+px*q.o*z/2,y+py*q.o*z/2,s,0,7);c.fill()}}
+else if(k=='smu'){const n=st.carry.width,L=st.L;st.cc.globalAlpha=1-b.str;st.cc.drawImage(L.c,x-n/2,y-n/2,n,n,0,0,n,n);st.cc.globalAlpha=1;const t=st.tx;t.globalCompositeOperation='copy';t.drawImage(st.carry,0,0);t.globalCompositeOperation='destination-in';t.drawImage(st.mask,0,0);L.x.globalAlpha=b.f;L.x.drawImage(st.tmp,x-n/2,y-n/2)}
+else if(k=='grass'){c.lineWidth=Math.max(1,z*.05);for(let i=0;i<3;i++){const ox=(Math.random()-.5)*z*.6,h=z*(.5+Math.random()*.9)*(.4+.6*p),ln=(Math.random()-.5)*z*.6;c.strokeStyle=shade(st.rgb,(Math.random()-.5)*.3);c.beginPath();c.moveTo(x+ox,y);c.quadraticCurveTo(x+ox+ln*.3,y-h*.6,x+ox+ln,y-h);c.stroke()}}
+else if(k=='leaf'){const l=z*(.3+Math.random()*.4),w=l*.6;c.fillStyle=shade(st.rgb,(Math.random()-.5)*.4);c.save();c.translate(x,y);c.rotate(Math.random()*6.3);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(w,-l/2,0,-l);c.quadraticCurveTo(-w,-l/2,0,0);c.fill();c.restore()}
+else if(k=='star'){const r=z*(.1+Math.random()*.3);c.globalAlpha=a*(.5+Math.random()*.5);c.save();c.translate(x,y);c.rotate(Math.random()*6.3);c.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.4:r,t=i*Math.PI/5;c.lineTo(Math.sin(t)*q,-Math.cos(t)*q)}c.closePath();c.fill();c.restore()}
+else if(k=='cloud'){for(let i=0;i<4;i++){const r=z*(.25+Math.random()*.3),ox=x+(Math.random()-.5)*z*.6,oy=y+(Math.random()-.5)*z*.4,g=c.createRadialGradient(ox,oy,0,ox,oy,r);g.addColorStop(0,R);g.addColorStop(1,'rgba('+st.rgb+',0)');c.fillStyle=g;c.beginPath();c.arc(ox,oy,r,0,7);c.fill()}}
+else if(k=='fur'){c.lineWidth=1.1;for(let i=0;i<7;i++){const ox=x+(Math.random()-.5)*z*.5,oy=y+(Math.random()-.5)*z*.5,an=da+(Math.random()-.5)*.9,l=z*(.5+Math.random()*.8),ca=Math.cos(an),sa=Math.sin(an);c.strokeStyle=shade(st.rgb,(Math.random()-.5)*.3);c.beginPath();c.moveTo(ox,oy);c.quadraticCurveTo(ox+ca*l*.5+sa*l*.15,oy+sa*l*.5-ca*l*.15,ox+ca*l,oy+sa*l);c.stroke()}}
+else if(k=='spl'){for(let i=0;i<6;i++){const r=z*Math.pow(Math.random(),3)*.22+.6,d=Math.random()*z*.8,t=Math.random()*6.3;c.beginPath();c.arc(x+Math.cos(t)*d,y+Math.sin(t)*d,r,0,7);c.fill()}}
+else if(k=='pix'){const g=Math.max(1,Math.round(b.z));c.globalAlpha=1;c.fillRect(Math.floor(x/g)*g,Math.floor(y/g)*g,g,g)}}
+function stamp(st,x,y,z,p,da,len){const b=st.b;if(b.sc){x+=(Math.random()-.5)*z*b.sc;y+=(Math.random()-.5)*z*b.sc}dab(st,x,y,z,p,da,len);if(S.mirror&&!st.pv&&b.k!='smu')dab(st,W-x,y,z,p,Math.PI-da,len)}
+function seg(st,x,y,p,tm){const b=st.b,dx=x-st.lx,dy=y-st.ly,d=Math.hypot(dx,dy);if(!d)return;const da=Math.atan2(dy,dx);let t=st.acc;
+while(t<=d){const f=t/d,q=st.lp+(p-st.lp)*f,z=szf(st,q,tm);stamp(st,st.lx+dx*f,st.ly+dy*f,z,q,da,st.len+t);t+=Math.max(1,z*b.sp)}
+st.acc=t-d;st.len+=d;st.lx=x;st.ly=y;st.lp=p}
+function start(st,x,y,p,tm){st.lx=st.sx=st.rx=x;st.ly=st.sy=st.ry=y;st.lp=st.pr=p;st.tm=tm;const z=szf(st,p,tm);
+if(st.b.k=='smu'){const n=Math.ceil(st.b.z*(st.zs||1));st.carry=mkC(n,n);st.cc=st.carry.getContext('2d');st.tmp=mkC(n,n);st.tx=st.tmp.getContext('2d');st.mask=mkC(n,n);const m=st.mask.getContext('2d'),g=m.createRadialGradient(n/2,n/2,n*.1,n/2,n/2,n/2);g.addColorStop(0,'#fff');g.addColorStop(1,'#fff0');m.fillStyle=g;m.fillRect(0,0,n,n);st.cc.drawImage(st.L.c,x-n/2,y-n/2,n,n,0,0,n,n)}else stamp(st,x,y,z,p,0,0);
+st.acc=Math.max(1,z*st.b.sp)}
+
+/* ---- ввод ---- */
+function toDoc(px,py){const dx=px-V.x,dy=py-V.y,c=Math.cos(V.r),s=Math.sin(V.r);return[(dx*c+dy*s)/V.s+W/2,(-dx*s+dy*c)/V.s+H/2]}
+function zoomAt(px,py,k){k=cl(V.s*k,.05,40)/V.s;V.x=px-(px-V.x)*k;V.y=py-(py-V.y)*k;V.s*=k}
+function rotAt(px,py,a){const dx=V.x-px,dy=V.y-py,c=Math.cos(a),s=Math.sin(a);V.x=px+dx*c-dy*s;V.y=py+dx*s+dy*c;V.r+=a}
+function g2(){const[a,b]=[...touches.values()];return{mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,a:Math.atan2(b[1]-a[1],b[0]-a[0])}}
+function pk(x,y){x|=0;y|=0;if(x<0||y<0||x>=W||y>=H)return;const d=stroke.pick.getImageData(x,y,1,1).data;toHsv(d[0],d[1],d[2]);cu()}
+function begin(e){const L=layers[act];if(!L||!L.vis)return;const r=CR(),[x,y]=toDoc(e.clientX-r.left,e.clientY-r.top);
+if(S.tool=='pick'){stroke={pid:e.pointerId,pt:e.pointerType,pick:flat(S.paper).getContext('2d')};pk(x,y);return}
+if(S.tool=='move'){if(!FL)lift();if(FL)stroke={pid:e.pointerId,pt:e.pointerType,mvt:1,lx:x,ly:y};return}
+if(FL)cFL();
+if(['line','shr','she','grad'].includes(S.tool)){stroke={pid:e.pointerId,pt:e.pointerType,shp:1,k:S.tool,x0:x,y0:y,x1:x,y1:y};return}
+if(S.tool=='wand'){wand(x,y);return}
+if(S.tool=='rect'||S.tool=='ell'||S.tool=='lasso'){stroke={pid:e.pointerId,pt:e.pointerType,sel:1,k:S.tool,x0:x,y0:y,x1:x,y1:y,pts:[[x,y]]};return}
+if(S.tool=='fill'){fill(x,y);return}
+const er=S.tool=='erase',b=er?{...cur,k:'tip',sh:'r',gr:0,sc:0,sp:.08,o:1,f:1,po:0,tl:0,h:cur.k=='tip'?cur.h:.8}:cur,dr=er||b.k=='smu';
+if(dr){snap(L);L.x.globalCompositeOperation=er?'destination-out':L.lock?'source-atop':'source-over'}
+const pen=e.pointerType=='pen',st=mkSt(b,dr?L.x:sx,L),p=pen?e.pressure||.05:1,tm=pen?Math.max(Math.abs(e.tiltX||0),Math.abs(e.tiltY||0))/90:0;
+Object.assign(st,{pid:e.pointerId,pt:e.pointerType,direct:dr});if(dr)st.base=undoS[undoS.length-1].c;stroke=st;start(st,x,y,p,tm);if(SEL&&dr)selD(st);dirty=1}
+function mv(e,st){const r=CR(),[x,y]=toDoc(e.clientX-r.left,e.clientY-r.top);if(st.pick){pk(x,y);return}if(st.shp){st.x1=x;st.y1=y;return}if(st.sel){st.x1=x;st.y1=y;if(st.k=='lasso')st.pts.push([x,y]);return}if(st.mvt){FL.dx+=x-st.lx;FL.dy+=y-st.ly;st.lx=x;st.ly=y;return}
+const pen=e.pointerType=='pen',k=1-st.b.sm*.9;st.rx=x;st.ry=y;st.sx+=(x-st.sx)*k;st.sy+=(y-st.sy)*k;st.rp=pen?e.pressure||.05:1;st.pr+=(st.rp-st.pr)*.6;st.tm=pen?Math.max(Math.abs(e.tiltX||0),Math.abs(e.tiltY||0))/90:0;seg(st,st.sx,st.sy,st.pr,st.tm);if(SEL&&st.direct)selD(st)}
+function end(){const st=stroke;if(!st)return;if(st.pick||st.mvt){stroke=null;return}if(st.shp){stroke=null;endShp(st);return}if(st.sel){stroke=null;endSel(st);return}seg(st,st.rx,st.ry,st.rp||1,st.tm);if(SEL&&st.direct)selD(st);stroke=null;const L=st.L,b=st.b;
+if(st.direct){L.x.globalAlpha=1;L.x.globalCompositeOperation='source-over'}else{snap(L);const c=L.x;c.save();c.globalAlpha=b.o;c.globalCompositeOperation=L.lock?'source-atop':b.mode;c.drawImage(msb(),0,0);c.restore();sx.clearRect(0,0,W,H)}
+const h=hex();if(S.rec[0]!=h){S.rec.unshift(h);S.rec.length=Math.min(S.rec.length,10);rcs()}dirty=1;rl();save()}
+function cancel(){const st=stroke;if(!st)return;stroke=null;if(st.pick||st.sel||st.mvt||st.shp)return;if(st.direct){const h=undoS.pop();if(h){const x=st.L.x;x.globalCompositeOperation='copy';x.globalAlpha=1;x.drawImage(h.c,0,0);x.globalCompositeOperation='source-over'}}else sx.clearRect(0,0,W,H);dirty=1}
+function reg(x,y){x|=0;y|=0;if(x<0||y<0||x>=W||y>=H)return;const d=flat(S.paper).getContext('2d').getImageData(0,0,W,H).data,o0=(y*W+x)*4,t=[d[o0],d[o0+1],d[o0+2],d[o0+3]],tol=S.tol*3;
+const ok=i=>{const o=i*4;return Math.abs(d[o]-t[0])+Math.abs(d[o+1]-t[1])+Math.abs(d[o+2]-t[2])+Math.abs(d[o+3]-t[3])<=tol};
+const m=new Uint8Array(W*H),q=[y*W+x];
+while(q.length){const i=q.pop();if(m[i])continue;const cy=(i/W)|0,rw=cy*W;let l=i-rw,r=l;while(l>0&&!m[rw+l-1]&&ok(rw+l-1))l--;while(r<W-1&&!m[rw+r+1]&&ok(rw+r+1))r++;for(let c=l;c<=r;c++)m[rw+c]=1;
+for(const ny of[cy-1,cy+1]){if(ny<0||ny>=H)continue;let inn=false;for(let c=l;c<=r;c++){const j=ny*W+c,v=!m[j]&&ok(j);if(v&&!inn)q.push(j);inn=v}}}
+return m}
+function fill(x,y){const m=reg(x,y);if(!m)return;const L=layers[act],im=new ImageData(W,H),q2=im.data,g=rgb();for(let i=0;i<m.length;i++)if(m[i]){const o=i*4;q2[o]=g[0];q2[o+1]=g[1];q2[o+2]=g[2];q2[o+3]=255}
+const t2=mkC(W,H),t3=t2.getContext('2d');t3.putImageData(im,0,0);if(SEL){t3.globalCompositeOperation='destination-in';t3.drawImage(SEL,0,0)}snap(L);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[0,0]])L.x.drawImage(t2,a,b);dirty=1;rl();save()}
+cv.oncontextmenu=e=>e.preventDefault();
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const r=CR(),p=[e.clientX-r.left,e.clientY-r.top];
+if(e.pointerType=='touch'){if(stroke&&stroke.pt=='pen')return;touches.set(e.pointerId,p);if(!gest)gest={t:Date.now(),n:0,mv:0};gest.n=Math.max(gest.n,touches.size);if(touches.size>1){cancel();if(touches.size==2)gest.g=g2();return}if(!S.finger)return}
+if(e.button==1||e.button==2||space){pan=[e.clientX,e.clientY];return}begin(e)});
+cv.addEventListener('pointermove',e=>{const r=CR(),p=[e.clientX-r.left,e.clientY-r.top];
+if(e.pointerType=='touch'&&touches.has(e.pointerId)){const o=touches.get(e.pointerId);touches.set(e.pointerId,p);
+if(touches.size==2&&gest.g){const n=g2(),g=gest.g;zoomAt(g.mx,g.my,n.d/g.d);rotAt(g.mx,g.my,n.a-g.a);V.x+=n.mx-g.mx;V.y+=n.my-g.my;gest.mv+=Math.abs(n.mx-g.mx)+Math.abs(n.my-g.my)+Math.abs(n.d-g.d);gest.g=n;vd=1;return}
+if(touches.size==1&&!S.finger){V.x+=p[0]-o[0];V.y+=p[1]-o[1];gest.mv+=Math.abs(p[0]-o[0])+Math.abs(p[1]-o[1]);vd=1;return}
+if(touches.size>1)return}
+if(pan){V.x+=e.clientX-pan[0];V.y+=e.clientY-pan[1];pan=[e.clientX,e.clientY];vd=1;return}
+if(stroke&&e.pointerId==stroke.pid){const es=e.getCoalescedEvents&&e.getCoalescedEvents();for(const q of es&&es.length?es:[e])mv(q,stroke);if(stroke.b)vd=1;else dirty=1}});
+const up=e=>{if(e.pointerType=='touch'){touches.delete(e.pointerId);if(!touches.size&&gest){if(gest.n>1&&gest.mv<14&&Date.now()-gest.t<350)gest.n==2?undo():redo();gest=null}}else pan=null;
+if(stroke&&e.pointerId==stroke.pid)e.type=='pointercancel'?cancel():end()};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=CR();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.0015));vd=1},{passive:false});
+addEventListener('keydown',e=>{const t=e.target;if(t.isContentEditable||/^(INPUT|SELECT)$/.test(t.tagName)&&t.type!='range')return;const k=e.key.toLowerCase(),m=e.ctrlKey||e.metaKey,T=n=>{S.tool=n;tl()};
+if(m&&k=='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(m&&k=='y')redo();else if(k==' '){space=1;e.preventDefault()}else if(k=='b')T('brush');else if(k=='e')T('erase');else if(k=='i')T('pick');else if(k=='g')T('fill');else if(k=='0')fit();else if(k=='['){cur.z=Math.max(1,cur.z*.85);rp();pvq=1}else if(k==']'){cur.z=Math.min(200,cur.z*1.18);rp();pvq=1}});
+addEventListener('keyup',e=>{if(e.key==' ')space=0});
+
+/* ---- выделение и трансформация ---- */
+function shp(c,s){c.beginPath();if(s.k=='lasso'){s.pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath()}else if(s.k=='ell')c.ellipse((s.x0+s.x1)/2,(s.y0+s.y1)/2,Math.abs(s.x1-s.x0)/2,Math.abs(s.y1-s.y0)/2,0,0,7);else c.rect(s.x0,s.y0,s.x1-s.x0,s.y1-s.y0)}
+function setSel(n){const f=S.fe;if(f){const t=mkC(W,H),x=t.getContext('2d');x.filter='blur('+f+'px)';x.drawImage(n,0,0);n=t}
+if(!SEL||!S.sm)SEL=n;else{const x=SEL.getContext('2d');x.globalCompositeOperation=S.sm==1?'source-over':'destination-out';x.drawImage(n,0,0);x.globalCompositeOperation='source-over'}mkOv()}
+function mkOv(){dirty=1;if(!SEL)return;const x=ovc.getContext('2d');x.globalCompositeOperation='source-over';x.clearRect(0,0,W,H);for(const[a,b]of[[4,0],[-4,0],[0,4],[0,-4],[3,3],[-3,-3],[3,-3],[-3,3]])x.drawImage(SEL,a,b);x.globalCompositeOperation='source-in';x.fillStyle='#ff9f1c';x.fillRect(0,0,W,H);x.globalCompositeOperation='destination-out';x.drawImage(SEL,0,0);x.globalCompositeOperation='source-over'}
+function endSel(s){if(s.k!='lasso'&&Math.abs(s.x1-s.x0)<3&&Math.abs(s.y1-s.y0)<3||s.k=='lasso'&&s.pts.length<3){if(!S.sm){SEL=null;mkOv()}return}const n=mkC(W,H),x=n.getContext('2d');x.fillStyle='#fff';shp(x,s);x.fill();setSel(n)}
+const selAll=()=>{const n=mkC(W,H),x=n.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);SEL=n;mkOv()},selNone=()=>{SEL=null;mkOv()},selInv=()=>{const n=mkC(W,H),x=n.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);if(SEL){x.globalCompositeOperation='destination-out';x.drawImage(SEL,0,0)}SEL=n;mkOv()};
+function wand(x,y){const m=reg(x,y);if(!m)return;const im=new ImageData(W,H),q=im.data;for(let i=0;i<m.length;i++)if(m[i]){q[i*4]=q[i*4+1]=q[i*4+2]=q[i*4+3]=255}const n=mkC(W,H);n.getContext('2d').putImageData(im,0,0);setSel(n)}
+function msb(){if(!SEL)return sb;const t=tb.getContext('2d');t.globalCompositeOperation='copy';t.drawImage(sb,0,0);t.globalCompositeOperation='destination-in';t.drawImage(SEL,0,0);return tb}
+function selD(st){const L=st.L,x=L.x,o=x.globalCompositeOperation,a=x.globalAlpha,t=tb.getContext('2d'),u=ub.getContext('2d');u.globalCompositeOperation='copy';u.drawImage(L.c,0,0);u.globalCompositeOperation='destination-in';u.drawImage(SEL,0,0);t.globalCompositeOperation='copy';t.drawImage(st.base,0,0);t.globalCompositeOperation='destination-out';t.drawImage(SEL,0,0);x.globalCompositeOperation='copy';x.globalAlpha=1;x.drawImage(tb,0,0);x.globalCompositeOperation='source-over';x.drawImage(ub,0,0);x.globalCompositeOperation=o;x.globalAlpha=a}
+function bbox(m){const d=m.getContext('2d').getImageData(0,0,W,H).data;let x0=W,y0=H,x1=-1,y1=-1;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return x1<0?null:[x0,y0,x1,y1]}
+const trf=(c,F)=>{c.translate(F.px+F.dx,F.py+F.dy);c.rotate(F.r);c.scale(F.s*F.fx,F.s*F.fy);c.translate(-F.px,-F.py)};
+function lift(){const L=layers[act];if(!L||!L.vis)return;const bb=SEL?bbox(SEL):[0,0,W-1,H-1];if(!bb)return;snap(L);const f=mkC(W,H),b=mkC(W,H),fx=f.getContext('2d'),bx=b.getContext('2d');fx.drawImage(L.c,0,0);bx.drawImage(L.c,0,0);if(SEL){fx.globalCompositeOperation='destination-in';fx.drawImage(SEL,0,0);bx.globalCompositeOperation='destination-out';bx.drawImage(SEL,0,0)}else bx.clearRect(0,0,W,H);FL={L,f,b,px:(bb[0]+bb[2])/2,py:(bb[1]+bb[3])/2,dx:0,dy:0,s:1,r:0,fx:1,fy:1};fsl()}
+function drawF(){cx.save();trf(cx,FL);cx.drawImage(FL.f,0,0);cx.restore()}
+function fsl(){$('#ts').value=FL?Math.round(FL.s*100):100;$('#tr').value=FL?Math.round(FL.r*57.2958):0;$('#tsv').textContent=$('#ts').value+'%';$('#trv').textContent=$('#tr').value+'°'}
+function cFL(ok=1){const F=FL;if(!F)return;FL=null;if(ok){const x=F.L.x;x.globalAlpha=1;x.globalCompositeOperation='copy';x.drawImage(F.b,0,0);x.globalCompositeOperation='source-over';x.save();trf(x,F);x.drawImage(F.f,0,0);x.restore();if(SEL){const n=mkC(W,H),y=n.getContext('2d');trf(y,F);y.drawImage(SEL,0,0);SEL=n;mkOv()}rl();save()}else undoS.pop();dirty=1;fsl()}
+$('#sm').onchange=e=>S.sm=+e.target.value;$('#fe').oninput=e=>{S.fe=+e.target.value;$('#fev').textContent=e.target.value+' px'};
+$('#sa').onclick=selAll;$('#sn').onclick=selNone;$('#si').onclick=selInv;
+$('#ts').oninput=e=>{const v=+e.target.value;if(!FL)lift();if(FL){FL.s=v/100;fsl();dirty=1}};
+$('#tr').oninput=e=>{const v=+e.target.value;if(!FL)lift();if(FL){FL.r=v*.0174533;fsl();dirty=1}};
+$('#tfh').onclick=()=>{if(!FL)lift();if(FL){FL.fx*=-1;dirty=1}};$('#tfv').onclick=()=>{if(!FL)lift();if(FL){FL.fy*=-1;dirty=1}};
+$('#tok').onclick=()=>cFL();$('#tno').onclick=()=>cFL(0);
+/* ---- вид и отрисовка ---- */
+function rs(){crc=null;const r=CR();dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.max(1,r.width*dpr);cv.height=Math.max(1,r.height*dpr);vd=1}
+function fit(){const r=CR();V.s=Math.min(r.width/W,r.height/H)*.92;V.x=r.width/2;V.y=r.height/2;V.r=0;vd=1}
+new ResizeObserver(rs).observe(cv);
+{const k=mkC(32,32),x=k.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,32,32);x.fillStyle='#d6d9df';x.fillRect(0,0,16,16);x.fillRect(16,16,16,16);chk=cx.createPattern(k,'repeat')}
+function render(){if(dirty)CB=CA=FC=null;dirty=0;vd=0;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.setTransform(dpr,0,0,dpr,0,0);cx.translate(V.x,V.y);cx.rotate(V.r);cx.scale(V.s,V.s);cx.translate(-W/2,-H/2);
+cx.imageSmoothingEnabled=V.s<2;cx.fillStyle=S.paper?'#fff':chk;cx.fillRect(0,0,W,H);
+const nb=stroke&&stroke.b,lv=!FL&&nb&&stroke.L===layers[act]&&layers.every((l,i)=>i<=act||!l.vis||l.bl=='source-over');
+if(!FL&&!nb){CB=CA=null;FC=FC||bake(0,layers.length);cx.drawImage(FC,0,0)}
+else if(lv){FC=null;CB=CB||bake(0,act);cx.drawImage(CB,0,0);const A=layers[act];if(A.vis){cx.globalAlpha=A.op;cx.globalCompositeOperation=A.bl;cx.drawImage(A.c,0,0);if(!stroke.direct){cx.globalAlpha=A.op*stroke.b.o;cx.globalCompositeOperation=stroke.b.mode!='source-over'&&!A.lock?stroke.b.mode:A.bl;cx.drawImage(msb(),0,0)}}cx.globalAlpha=1;cx.globalCompositeOperation='source-over';if(act<layers.length-1){CA=CA||bake(act+1,layers.length);cx.drawImage(CA,0,0)}}
+else layers.forEach((L,i)=>{if(!L.vis)return;cx.globalAlpha=L.op;cx.globalCompositeOperation=L.bl;cx.drawImage(FL&&FL.L===L?FL.b:L.c,0,0);if(FL&&FL.L===L)drawF();
+if(stroke&&stroke.b&&!stroke.direct&&i==act){cx.globalAlpha=L.op*stroke.b.o;cx.globalCompositeOperation=stroke.b.mode!='source-over'&&!L.lock?stroke.b.mode:L.bl;cx.drawImage(msb(),0,0)}});
+cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
+if(SEL)cx.drawImage(ovc,0,0);
+if(stroke&&stroke.shp)drawShp(cx,stroke);
+if(stroke&&stroke.sel){const d=6/V.s;cx.setLineDash([d,d*.7]);cx.lineWidth=2/V.s;cx.strokeStyle='#fff';shp(cx,stroke);cx.stroke();cx.strokeStyle='#000';cx.lineDashOffset=d;cx.stroke();cx.setLineDash([]);cx.lineDashOffset=0}
+if(S.mirror){cx.strokeStyle='#ff9f1c';cx.lineWidth=1/V.s;cx.beginPath();cx.moveTo(W/2,0);cx.lineTo(W/2,H);cx.stroke()}
+const t=Math.round(V.s*100)+'% · '+Math.round(V.r*57.3)+'°',h=$('#hud');if(h.textContent!=t)h.textContent=t}
+
+/* ---- интерфейс кистей ---- */
+function rb(){const q=$('#q').value.toLowerCase(),bx=$('#bl');bx.innerHTML='';let last='';for(const b of BR){if(q&&!(b.n+b.c).toLowerCase().includes(q))continue;if(b.c!=last){bx.append(E('h4','',b.c));last=b.c}const e=E('button','b'+(b==cur?' on':''),b.n);e.onclick=()=>{cur=b;if(S.tool!='erase')S.tool='brush';rb();rp();pvq=1;tl()};bx.append(e)}}
+function rp(){const bx=$('#pp');bx.innerHTML='';const ap=AP[cur.k].split(' ');for(const[k,n,lo,hi,sp]of PS){if(!ap.includes(k)||k=='an'&&cur.sh=='r')continue;
+const r=E('div','sl','<span>'+n+'</span><input type="range" min="'+lo+'" max="'+hi+'" step="'+sp+'"><b></b>'),i=r.children[1],o=r.children[2],f=()=>o.textContent=sp<1?(+cur[k]).toFixed(2):Math.round(cur[k]);i.value=cur[k];f();i.oninput=()=>{cur[k]=+i.value;f();pvq=1};bx.append(r)}}
+function pv(){const c=$('#pv'),x=c.getContext('2d'),w=c.width,h=c.height,b=cur,dr=b.k=='smu',pb=mkC(w,h);x.globalAlpha=1;x.globalCompositeOperation='source-over';x.fillStyle='#fffdf8';x.fillRect(0,0,w,h);
+const st=mkSt(b,dr?x:pb.getContext('2d'),{c,x,lock:0});st.zs=Math.min(1,26/b.z);st.pv=1;st.direct=dr;
+if(dr){x.fillStyle=st.col;x.fillRect(0,0,w/2,h);x.fillStyle='#3a7bd5';x.fillRect(w/2,0,w/2,h)}
+for(let i=0;i<=40;i++){const t=i/40,px=14+t*(w-28),py=dr?h/2+Math.sin(t*6.3)*6:h/2+Math.sin(t*6.3)*h*.26,p=dr?1:.15+.85*Math.sin(t*3.1416);if(!i)start(st,px,py,p,0);else seg(st,px,py,p,0)}
+if(!dr){x.globalAlpha=b.o;x.globalCompositeOperation=b.mode;x.drawImage(pb,0,0);x.globalCompositeOperation='source-over';x.globalAlpha=1}}
+$('#q').oninput=rb;
+const tl=()=>document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==S.tool));
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(S.tool=='move'&&b.dataset.t!='move')cFL();S.tool=b.dataset.t;tl()});
+
+/* ---- кнопки, проект, сохранение ---- */
+$('#un').onclick=undo;$('#re').onclick=redo;$('#ft').onclick=fit;
+const tg=(id,k)=>$(id).onclick=e=>{S[k]=S[k]?0:1;e.currentTarget.classList.toggle('on',!!S[k]);dirty=1};tg('#mi','mirror');tg('#fg','finger');tg('#pa','paper');
+$('#sd').onclick=()=>innerWidth<=760?$('#side').classList.toggle('open'):$('#app').classList.toggle('nos');
+$('#tol').oninput=e=>S.tol=+e.target.value;
+let nw=0;$('#nw').onclick=e=>{const b=e.target;if(!nw){nw=1;b.textContent='Очистить всё?';setTimeout(()=>{nw=0;b.textContent='Новый холст'},3000);return}nw=0;b.textContent='Новый холст';const[w,h]=$('#sz').value.split('x').map(Number);init(w,h);save()};
+function expo(){const f=$('#fm').value,c=flat(S.paper||f!='image/png');c.toBlob(bl=>{const u=URL.createObjectURL(bl),o=$('#ov');o.innerHTML='<div><img src="'+u+'" alt=""><p>Нажмите и удерживайте изображение, чтобы сохранить.</p><a style="color:#fff" download="solar-splash.'+f.split('/')[1].replace('jpeg','jpg')+'" href="'+u+'">Скачать файл</a> <button class="b" id="oc">Закрыть</button></div>';o.hidden=false;$('#oc').onclick=()=>o.hidden=true},f,.92)}
+$('#ex').onclick=expo;
+$('#th').onchange=e=>{const v=e.target.value,d=document.documentElement;v=='auto'?d.removeAttribute('data-theme'):d.dataset.theme=v;try{localStorage.sth=v}catch(_){}};
+$('#ac').oninput=e=>{document.documentElement.style.setProperty('--ac',e.target.value);try{localStorage.sac=e.target.value}catch(_){}};
+try{const t=localStorage.sth,a=localStorage.sac;if(t){$('#th').value=t;$('#th').onchange({target:{value:t}})}if(a){$('#ac').value=a;$('#ac').oninput({target:{value:a}})}}catch(_){}
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('solar-splash',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=rej});
+function save(){clearTimeout(saveT);$('#st').textContent='Не сохранено';saveT=setTimeout(async()=>{if(stroke||touches.size)return save();try{const L=[];for(const l of layers)L.push({n:l.name,v:l.vis,o:l.op,b:l.bl,l:l.lock,blob:await new Promise(r=>l.c.toBlob(r))});const d=await idb();await new Promise((r,j)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put({w:W,h:H,a:act,p:S.paper,L},'p');t.oncomplete=r;t.onerror=j});$('#st').textContent='Сохранено'}catch(e){$('#st').textContent='Автосохранение недоступно'}},3000)}
+function fin(){CB=CA=FC=null;dirty=1;rs();fit();$('#pa').classList.toggle('on',!!S.paper);rl();rcs();cu();rb();rp();tl()}
+function init(w,h,empty){W=w;H=h;sb.width=tb.width=ub.width=ovc.width=w;sb.height=tb.height=ub.height=ovc.height=h;SEL=null;FL=null;undoS=[];redoS=[];MU=cl(Math.floor(1.2e8/(w*h*4)),4,16);if(!empty){layers=[mk('Слой 1')];act=0}fin()}
+async function load(){try{const d=await idb(),p=await new Promise(r=>{const q=d.transaction('k').objectStore('k').get('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r()});
+if(p&&p.L&&p.L.length){S.paper=p.p;init(p.w,p.h,1);layers=[];for(const m of p.L){const l=mk(m.n);Object.assign(l,{vis:m.v,op:m.o,bl:m.b,lock:m.l});l.x.drawImage(await createImageBitmap(m.blob),0,0);layers.push(l)}act=cl(p.a,0,layers.length-1);fin();$('#st').textContent='Восстановлено';return}}catch(e){}init(1600,1200)}
+
+/* ---- фигуры, градиент ---- */
+S.shw=6;S.shf=0;
+function drawShp(c,s){const g=rgb(),col='rgb('+g+')';c.save();c.strokeStyle=c.fillStyle=col;c.lineWidth=S.shw;c.lineCap=c.lineJoin='round';
+if(s.k=='line'){c.beginPath();c.moveTo(s.x0,s.y0);c.lineTo(s.x1,s.y1);c.stroke()}
+else if(s.k=='grad'){const q=c.createLinearGradient(s.x0,s.y0,s.x1,s.y1);q.addColorStop(0,col);q.addColorStop(1,'rgba('+g+',0)');c.fillStyle=q;c.fillRect(0,0,W,H)}
+else{c.beginPath();if(s.k=='she')c.ellipse((s.x0+s.x1)/2,(s.y0+s.y1)/2,Math.abs(s.x1-s.x0)/2,Math.abs(s.y1-s.y0)/2,0,0,7);else c.rect(s.x0,s.y0,s.x1-s.x0,s.y1-s.y0);S.shf?c.fill():c.stroke()}c.restore()}
+function endShp(s){if(Math.abs(s.x1-s.x0)<2&&Math.abs(s.y1-s.y0)<2)return;const L=layers[act];if(!L||!L.vis)return;snap(L);const t=mkC(W,H),x=t.getContext('2d');drawShp(x,s);if(SEL){x.globalCompositeOperation='destination-in';x.drawImage(SEL,0,0)}
+L.x.globalAlpha=1;L.x.globalCompositeOperation=L.lock?'source-atop':'source-over';L.x.drawImage(t,0,0);L.x.globalCompositeOperation='source-over';dirty=1;rl();save()}
+$('#shw').oninput=e=>{S.shw=+e.target.value;$('#shwv').textContent=e.target.value};$('#shm').onchange=e=>S.shf=+e.target.value;
+
+/* ---- эффекты (применяются к слою или выделению, отменяются Undo) ---- */
+$('#fa').oninput=e=>$('#fav').textContent=e.target.value;
+function applyFx(){const L=layers[act];if(!L||!L.vis)return;cFL();const t=$('#fx').value,a=+$('#fa').value,p=Math.abs(a)/100,k=Math.max(1,Math.min(W,H)/1000);
+snap(L);const src=mkC(W,H);src.getContext('2d').drawImage(L.c,0,0);const o=mkC(W,H),c=o.getContext('2d');
+const F={blur:'blur('+p*20*k+'px)',bri:'brightness('+(1+a/100)+')',con:'contrast('+(1+a/100)+')',sat:'saturate('+(1+a/100)+')',hue:'hue-rotate('+a*1.8+'deg)',gray:'grayscale('+p+')',sep:'sepia('+p+')'};
+if(F[t]){c.filter=F[t];c.drawImage(src,0,0);c.filter='none'}
+else if(t=='glow'){c.drawImage(src,0,0);c.filter='blur('+(2+p*30*k)+'px) brightness(1.3)';c.globalCompositeOperation='lighter';c.globalAlpha=.4+p*.6;c.drawImage(src,0,0);c.filter='none'}
+else if(t=='noise'){const n=mkC(256,256),nx=n.getContext('2d'),im=nx.createImageData(256,256),d=im.data;for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=Math.random()*255;d[i+3]=p*110}nx.putImageData(im,0,0);c.drawImage(src,0,0);c.globalCompositeOperation='source-atop';c.fillStyle=c.createPattern(n,'repeat');c.fillRect(0,0,W,H)}
+else if(t=='vig'){c.drawImage(src,0,0);c.globalCompositeOperation='source-atop';const g=c.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.hypot(W,H)/2);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,'+p*.9+')');c.fillStyle=g;c.fillRect(0,0,W,H)}
+const x=L.x;x.globalAlpha=1;x.globalCompositeOperation='copy';
+if(SEL){x.drawImage(src,0,0);x.globalCompositeOperation='destination-out';x.drawImage(SEL,0,0);const m=mkC(W,H),mx=m.getContext('2d');mx.drawImage(o,0,0);mx.globalCompositeOperation='destination-in';mx.drawImage(SEL,0,0);x.globalCompositeOperation='source-over';x.drawImage(m,0,0)}else x.drawImage(o,0,0);
+x.globalCompositeOperation='source-over';dirty=1;rl();save()}
+$('#fxa').onclick=applyFx;
+
+/* ---- гармонии и палитра ---- */
+let hold=0,PL=[];try{PL=JSON.parse(localStorage.ssp||'[]')}catch(_){}
+const HM={'Комплементарные':[0,180],'Аналоговые':[-30,0,30],'Триадные':[0,120,240],'Раздельно-компл.':[0,150,210],'Тетрадные':[0,90,180,270]},hx=a=>'#'+a.map(x=>x.toString(16).padStart(2,'0')).join('');
+function swr(box,list){box.innerHTML='';list.forEach(h=>{const s=E('span','sw');s.style.background=h;s.onclick=()=>{hold=1;setHex(h);hold=0};box.append(s)})}
+function hrm(){const k=$('#hm').value;swr($('#hr'),(k=='Монохромные'?[.2,.4,.6,.8,1].map(f=>hsv(S.h,S.s,f)):HM[k].map(d=>hsv((S.h+d+360)%360,S.s,S.v))).map(hx))}
+const rpl=()=>swr($('#pl'),PL),spl=()=>{try{localStorage.ssp=JSON.stringify(PL)}catch(_){}};
+$('#hm').onchange=hrm;$('#hrn').onclick=()=>{S.h=Math.random()*360;S.s=.4+Math.random()*.5;S.v=.55+Math.random()*.4;$('#hm').selectedIndex=Math.random()*6|0;cu()};
+$('#pad').onclick=()=>{const h=hex();if(!PL.includes(h))PL.push(h);spl();rpl()};$('#pdl').onclick=()=>{PL=PL.filter(h=>h!=hex());spl();rpl()};rpl();
+
+/* ---- файл проекта .splash и импорт изображения ---- */
+const li=u=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=u});
+$('#ps').onclick=()=>{cFL();const d={app:'solar-splash',v:1,w:W,h:H,paper:S.paper,act,L:layers.map(l=>({n:l.name,v:l.vis,o:l.op,b:l.bl,l:l.lock,u:l.c.toDataURL()}))},u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'})),a=E('a');a.href=u;a.download='solar-splash-'+new Date().toISOString().slice(0,10)+'.splash';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),9e3);$('#st').textContent='Файл проекта сохранён'};
+$('#po').onclick=()=>$('#pf').click();
+$('#pf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.app!='solar-splash'||!d.L||!d.L.length)throw 0;S.paper=d.paper;init(d.w,d.h,1);layers=[];for(const m of d.L){const l=mk(m.n);Object.assign(l,{vis:m.v,op:m.o,bl:m.b,lock:m.l});l.x.drawImage(await li(m.u),0,0);layers.push(l)}act=cl(d.act|0,0,layers.length-1);fin();save()}catch(_){$('#st').textContent='Не удалось открыть файл'}};
+$('#ii').onclick=()=>$('#if').click();
+$('#if').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f);try{const i=await li(u);cFL();const l=mk((f.name.replace(/\.[^.]+$/,'')||'Изображение').slice(0,24)),k=Math.min(W/i.width,H/i.height,1);l.x.drawImage(i,(W-i.width*k)/2,(H-i.height*k)/2,i.width*k,i.height*k);layers.splice(act+1,0,l);act++;rl();dirty=1;save()}catch(_){$('#st').textContent='Не удалось импортировать'}URL.revokeObjectURL(u)};
+
+
+/* ---- кэш композита, кэш рамки холста ---- */
+let vd=0,CB=null,CA=null,FC=null,crc=null,dip;const CR=()=>crc||(crc=cv.getBoundingClientRect());
+function bake(a,b){const c=mkC(W,H),x=c.getContext('2d');if(!a&&S.paper){x.fillStyle='#fff';x.fillRect(0,0,W,H)}for(let i=a;i<b;i++){const L=layers[i];if(!L.vis)continue;x.globalAlpha=L.op;x.globalCompositeOperation=L.bl;x.drawImage(L.c,0,0)}return c}
+/* ---- PWA ---- */
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#in').hidden=false});
+$('#in').onclick=async()=>{if(!dip)return;dip.prompt();try{await dip.userChoice}catch(_){}dip=null;$('#in').hidden=true};
+addEventListener('appinstalled',()=>$('#in').hidden=true);
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
+(function loop(){if(pvq){pvq=0;pv()}if(dirty||vd)render();requestAnimationFrame(loop)})();
+load();
+</script></body></html>
